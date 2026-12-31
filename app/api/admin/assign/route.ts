@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/admin-auth";
 import { assignProductsToBrandOrCategory } from "@/lib/admin-store";
 
@@ -26,6 +27,9 @@ export async function POST(req: Request) {
       subCategory: body.subCategory || undefined,
     });
 
+    revalidatePath("/", "layout");
+    revalidatePath("/products");
+    revalidatePath("/brands");
     return NextResponse.json({
       success: true,
       products: db.products,

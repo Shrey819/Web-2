@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { readSheet } from "read-excel-file/node";
 import writeXlsxFile, { type Row, type Cell } from "write-excel-file/node";
 import { getAdminSession } from "@/lib/admin-auth";
@@ -305,6 +306,10 @@ export async function POST(req: Request) {
       }
       await upsertProduct(incoming);
     }
+
+    revalidatePath("/", "layout");
+    revalidatePath("/products");
+    revalidatePath("/brands");
 
     return NextResponse.json({
       success: true,

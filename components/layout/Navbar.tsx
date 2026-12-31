@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Search,
   Menu,
@@ -15,6 +15,7 @@ import {
   Heart,
 } from "lucide-react";
 import { CATEGORIES } from "@/data/categories";
+import type { Category } from "@/types/catalog";
 import { buildGeneralWhatsAppUrl } from "@/lib/whatsapp";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useAuthWishlist } from "@/components/providers/AuthWishlistProvider";
@@ -22,9 +23,21 @@ import { useAuthWishlist } from "@/components/providers/AuthWishlistProvider";
 export function Navbar() {
   const router = useRouter();
   const { user, wishlistSlugs, logout } = useAuthWishlist();
+  const [categories, setCategories] = useState<Category[]>(CATEGORIES);
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [catOpen, setCatOpen] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/catalog/meta", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (Array.isArray(d?.categories) && d.categories.length > 0) {
+          setCategories(d.categories);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -87,7 +100,7 @@ export function Navbar() {
             </button>
             {catOpen && (
               <div className="absolute left-0 top-full w-80 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
-                {CATEGORIES.map((cat) => (
+                {categories.map((cat) => (
                   <Link
                     key={cat.slug}
                     href={`/products?category=${cat.slug}`}
@@ -252,7 +265,7 @@ export function Navbar() {
               Categories
             </p>
             <div className="space-y-1">
-              {CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <Link
                   key={cat.slug}
                   href={`/products?category=${cat.slug}`}

@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { getCatalogData } from "@/lib/admin-store";
 import { CatalogExplorer } from "@/components/catalog/CatalogExplorer";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Product Catalogue",
@@ -12,7 +15,10 @@ export default async function ProductsPage({
 }: {
   searchParams: Promise<{ category?: string; brand?: string; q?: string }>;
 }) {
-  const params = await searchParams;
+  const [params, { products, categories, brands }] = await Promise.all([
+    searchParams,
+    getCatalogData(),
+  ]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
@@ -30,6 +36,9 @@ export default async function ProductsPage({
       </div>
 
       <CatalogExplorer
+        products={products}
+        categories={categories}
+        brands={brands}
         initialCategory={params.category ?? ""}
         initialBrand={params.brand ?? ""}
         initialQuery={params.q ?? ""}

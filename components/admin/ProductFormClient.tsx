@@ -267,14 +267,25 @@ export function ProductFormClient({
             {mode === "create" ? "Add New Product" : `Edit: ${initialProduct?.name}`}
           </h1>
         </div>
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-rose-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-900 disabled:opacity-60 transition cursor-pointer shadow-sm"
-        >
-          <Save className="h-4 w-4" />
-          {saving ? "Saving..." : "Save Product"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {mode === "edit" && initialProduct?.slug && (
+            <Link
+              href={`/product/${initialProduct.slug}`}
+              target="_blank"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:border-rose-300 hover:text-rose-800 transition"
+            >
+              View Live →
+            </Link>
+          )}
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center gap-2 rounded-xl bg-rose-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-900 disabled:opacity-60 transition cursor-pointer shadow-sm"
+          >
+            <Save className="h-4 w-4" />
+            {saving ? "Saving..." : "Save Product"}
+          </button>
+        </div>
       </div>
 
       {error && (

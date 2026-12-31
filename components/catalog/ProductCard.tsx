@@ -1,18 +1,21 @@
 import Link from "next/link";
 import { ArrowRight, Layers } from "lucide-react";
-import type { Product } from "@/types/catalog";
+import type { Brand, Product } from "@/types/catalog";
+import type { ProductRecord } from "@/types/admin";
 import { getBrandBySlug } from "@/data/products";
 import { formatINR, getPriceRange } from "@/lib/utils";
 import { ProductVisual } from "@/components/ui/ProductVisual";
 import { LikeButton } from "@/components/ui/LikeButton";
 
 interface ProductCardProps {
-  product: Product;
+  product: Product & Partial<Pick<ProductRecord, "imageUrl" | "images">>;
+  brand?: Brand;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
-  const brand = getBrandBySlug(product.brandSlug);
+export function ProductCard({ product, brand: brandProp }: ProductCardProps) {
+  const brand = brandProp ?? getBrandBySlug(product.brandSlug);
   const { min, max } = getPriceRange(product.variants.map((v) => v.mrp));
+  const resolvedImage = product.imageUrl || product.images?.[0];
 
   const priceDisplay =
     min === null
@@ -35,6 +38,7 @@ export function ProductCard({ product }: ProductCardProps) {
           brandColor={brand?.badgeColor}
           productName={product.name}
           variantCount={product.variants.length}
+          imageUrl={resolvedImage}
         />
         <LikeButton productSlug={product.slug} variant="overlay" />
       </div>

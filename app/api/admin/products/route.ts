@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/admin-auth";
 import {
   deleteProductBySlug,
@@ -88,6 +89,13 @@ export async function POST(req: Request) {
     };
 
     const db = await upsertProduct(product, body.originalSlug);
+    revalidatePath("/", "layout");
+    revalidatePath("/products");
+    revalidatePath("/brands");
+    revalidatePath(`/product/${product.slug}`);
+    if (body.originalSlug && body.originalSlug !== product.slug) {
+      revalidatePath(`/product/${body.originalSlug}`);
+    }
     return NextResponse.json({
       success: true,
       product,
@@ -111,5 +119,9 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Missing slug" }, { status: 400 });
   }
   const db = await deleteProductBySlug(slug);
+  revalidatePath("/", "layout");
+  revalidatePath("/products");
+  revalidatePath("/brands");
+  revalidatePath(`/product/${slug}`);
   return NextResponse.json({ success: true, products: db.products });
 }

@@ -17,7 +17,8 @@ import {
   X,
   AlertCircle,
 } from "lucide-react";
-import type { Brand, Category, Product } from "@/types/catalog";
+import type { Brand, Category } from "@/types/catalog";
+import type { ProductRecord } from "@/types/admin";
 import { STORE_LOCATIONS } from "@/data/stores";
 import { formatINR } from "@/lib/utils";
 import { buildProductWhatsAppUrl } from "@/lib/whatsapp";
@@ -26,7 +27,7 @@ import { LikeButton } from "@/components/ui/LikeButton";
 import { useAuthWishlist } from "@/components/providers/AuthWishlistProvider";
 
 interface ProductDetailClientProps {
-  product: Product;
+  product: ProductRecord;
   brand?: Brand;
   category?: Category;
 }
@@ -39,7 +40,17 @@ export function ProductDetailClient({
   const router = useRouter();
   const { user } = useAuthWishlist();
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
+
+  const galleryImages = useMemo(() => {
+    const list = product.images?.length ? product.images : [];
+    if (product.imageUrl && !list.includes(product.imageUrl)) {
+      return [product.imageUrl, ...list];
+    }
+    return list.length > 0 ? list : product.imageUrl ? [product.imageUrl] : [];
+  }, [product.imageUrl, product.images]);
+  const activeImageUrl = galleryImages[activeImageIdx] || product.imageUrl;
   const [preferredStore, setPreferredStore] = useState("Any Store / All-India");
   const [question, setQuestion] = useState("");
 
@@ -152,8 +163,32 @@ export function ProductDetailClient({
             brandColor={brand?.badgeColor}
             productName={product.name}
             variantCount={product.variants.length}
+            imageUrl={activeImageUrl}
             size="lg"
           />
+
+          {galleryImages.length > 1 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {galleryImages.map((img, i) => (
+                <button
+                  key={`${img}-${i}`}
+                  type="button"
+                  onClick={() => setActiveImageIdx(i)}
+                  className={`h-16 w-16 shrink-0 rounded-xl border p-1 bg-white transition cursor-pointer ${
+                    i === activeImageIdx
+                      ? "border-rose-700 ring-2 ring-rose-100"
+                      : "border-slate-200 hover:border-rose-300"
+                  }`}
+                >
+                  <img
+                    src={img}
+                    alt={`${product.name} ${i + 1}`}
+                    className="h-full w-full object-contain rounded-lg"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">

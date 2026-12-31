@@ -10,22 +10,21 @@ import {
   Layers,
   ShieldCheck,
 } from "lucide-react";
-import { CATEGORIES } from "@/data/categories";
-import { BRANDS } from "@/data/brands";
 import { STORE_LOCATIONS } from "@/data/stores";
 import { BRAND_LOGOS } from "@/data/media-map";
-import {
-  PRODUCTS,
-  getFeaturedProducts,
-  getProductsByCategory,
-  getTotalVariantCount,
-} from "@/data/products";
+import { getCatalogData } from "@/lib/admin-store";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { buildGeneralWhatsAppUrl } from "@/lib/whatsapp";
 
-export default function HomePage() {
-  const featuredProducts = getFeaturedProducts();
-  const totalVariants = getTotalVariantCount();
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const { products, categories, brands } = await getCatalogData();
+  const brandMap = new Map(brands.map((b) => [b.slug, b]));
+  const featuredProducts = products.filter((p) => p.featured);
+  const displayFeatured =
+    featuredProducts.length > 0 ? featuredProducts : products.slice(0, 8);
+  const totalVariants = products.reduce((acc, p) => acc + p.variants.length, 0);
 
   return (
     <div>
@@ -98,7 +97,7 @@ export default function HomePage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="rounded-2xl bg-white/10 p-4">
                     <p className="font-display text-3xl font-extrabold text-white">
-                      {PRODUCTS.length}+
+                      {products.length}+
                     </p>
                     <p className="text-xs text-rose-100 mt-1">Product Lines</p>
                   </div>
@@ -110,7 +109,7 @@ export default function HomePage() {
                   </div>
                   <div className="rounded-2xl bg-white/10 p-4">
                     <p className="font-display text-3xl font-extrabold text-white">
-                      {BRANDS.length}
+                      {brands.length}
                     </p>
                     <p className="text-xs text-rose-100 mt-1">Partner Brands</p>
                   </div>
@@ -198,14 +197,14 @@ export default function HomePage() {
             href="/products"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-rose-800 hover:text-rose-950"
           >
-            View all {PRODUCTS.length} products
+            View all {products.length} products
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {CATEGORIES.map((cat) => {
-            const count = getProductsByCategory(cat.slug).length;
+          {categories.map((cat) => {
+            const count = products.filter((p) => p.categorySlug === cat.slug).length;
             return (
               <Link
                 key={cat.slug}
@@ -262,8 +261,12 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {featuredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
+            {displayFeatured.map((product) => (
+              <ProductCard
+                key={product.slug}
+                product={product}
+                brand={brandMap.get(product.brandSlug)}
+              />
             ))}
           </div>
         </div>
@@ -284,19 +287,20 @@ export default function HomePage() {
             href="/brands"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-rose-800 hover:text-rose-950"
           >
-            All {BRANDS.length} partner brands
+            All {brands.length} partner brands
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
-          {BRANDS.map((brand) => {
+          {brands.map((brand) => {
             const logoSrc = BRAND_LOGOS[brand.slug];
+            const brandCount = products.filter((p) => p.brandSlug === brand.slug).length;
             return (
               <Link
                 key={brand.slug}
                 href={
-                  brand.isPartnerShowcaseOnly
+                  brand.isPartnerShowcaseOnly && brandCount === 0
                     ? "/brands"
                     : `/products?brand=${brand.slug}`
                 }

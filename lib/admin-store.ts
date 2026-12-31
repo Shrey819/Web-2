@@ -500,6 +500,35 @@ export async function getStoreDb(): Promise<StoreDatabase> {
   };
 }
 
+export async function getCatalogData(): Promise<{
+  products: ProductRecord[];
+  categories: CategoryRecord[];
+  brands: Brand[];
+}> {
+  try {
+    await ensureSchemaAndSeed();
+    const sql = getSql();
+    const [prodRows, catRows, brandRows] = await Promise.all([
+      sql`SELECT slug, id, name, brand_slug, category_slug, sub_category, wef_date, catalogue_page, short_description, highlights, variants, featured, image_url, images, updated_at FROM b11_products ORDER BY updated_at DESC`,
+      sql`SELECT slug, name, short_name, description, icon_name, accent_color, sub_categories, brand_slugs FROM b11_categories ORDER BY name ASC`,
+      sql`SELECT slug, name, tagline, specialty, badge_color, featured, is_partner_showcase_only FROM b11_brands ORDER BY featured DESC, name ASC`,
+    ]);
+    return {
+      products: prodRows.map((r) => mapProductRow(r as Record<string, unknown>)),
+      categories: catRows.map((r) => mapCategoryRow(r as Record<string, unknown>)),
+      brands: brandRows.map((r) => mapBrandRow(r as Record<string, unknown>)),
+    };
+  } catch (err) {
+    console.warn("[getCatalogData] Falling back to static seed:", err instanceof Error ? err.message : err);
+    const seed = buildInitialSeed();
+    return {
+      products: seed.products,
+      categories: seed.categories,
+      brands: seed.brands,
+    };
+  }
+}
+
 export async function saveStoreDb(_db: StoreDatabase): Promise<void> {
   // Kept for backwards compatibility with callers; Postgres writes happen per operation.
 }

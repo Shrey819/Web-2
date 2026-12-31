@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, MessageCircle, Award } from "lucide-react";
-import { BRANDS } from "@/data/brands";
 import { BRAND_LOGOS } from "@/data/media-map";
-import { getProductsByBrand } from "@/data/products";
+import { getCatalogData } from "@/lib/admin-store";
 import { buildGeneralWhatsAppUrl } from "@/lib/whatsapp";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Partner Brands",
@@ -13,13 +14,15 @@ export const metadata: Metadata = {
     "Authorized partner brands at Build 11 (Matel Group): Pidilite, MG, Godrej, Hettich, Häfele, Europa, Ebco, Euro Paints, Raksh, Asian Paints, Astral, Araldite, Bluecoat & more.",
 };
 
-export default function BrandsPage() {
+export default async function BrandsPage() {
+  const { products, brands } = await getCatalogData();
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
       <div className="mb-10 max-w-2xl">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-800 mb-3">
           <Award className="h-3.5 w-3.5" />
-          18+ Authorized Brand Partnerships
+          {brands.length}+ Authorized Brand Partnerships
         </div>
         <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900">
           Our Partner Brands
@@ -31,8 +34,8 @@ export default function BrandsPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {BRANDS.map((brand) => {
-          const count = getProductsByBrand(brand.slug).length;
+        {brands.map((brand) => {
+          const count = products.filter((p) => p.brandSlug === brand.slug).length;
           const logoSrc = BRAND_LOGOS[brand.slug];
           return (
             <div

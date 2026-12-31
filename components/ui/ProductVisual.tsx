@@ -18,6 +18,7 @@ interface ProductVisualProps {
   brandColor?: string;
   productName: string;
   variantCount: number;
+  imageUrl?: string;
   size?: "sm" | "lg";
 }
 
@@ -29,9 +30,10 @@ export function ProductVisual({
   brandColor = "#9f1239",
   productName,
   variantCount,
+  imageUrl,
   size = "sm",
 }: ProductVisualProps) {
-  const imageSrc = PRODUCT_IMAGES[productSlug];
+  const imageSrc = imageUrl || PRODUCT_IMAGES[productSlug];
   const brandLogoSrc = BRAND_LOGOS[brandSlug];
 
   const Icon = (() => {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/admin-auth";
 import {
   deleteCategoryBySlug,
@@ -42,6 +43,9 @@ export async function POST(req: Request) {
     };
 
     const db = await upsertCategory(category, body.originalSlug);
+    revalidatePath("/", "layout");
+    revalidatePath("/products");
+    revalidatePath("/brands");
     return NextResponse.json({
       success: true,
       category,
@@ -62,5 +66,7 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Missing slug" }, { status: 400 });
   }
   const db = await deleteCategoryBySlug(slug);
+  revalidatePath("/", "layout");
+  revalidatePath("/products");
   return NextResponse.json({ success: true, categories: db.categories });
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/admin-auth";
 import {
   deleteBrandBySlug,
@@ -37,6 +38,9 @@ export async function POST(req: Request) {
     };
 
     const db = await upsertBrand(brand, body.originalSlug);
+    revalidatePath("/", "layout");
+    revalidatePath("/products");
+    revalidatePath("/brands");
     return NextResponse.json({ success: true, brand, brands: db.brands });
   } catch {
     return NextResponse.json({ error: "Failed to save brand" }, { status: 500 });
@@ -53,5 +57,8 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Missing slug" }, { status: 400 });
   }
   const db = await deleteBrandBySlug(slug);
+  revalidatePath("/", "layout");
+  revalidatePath("/products");
+  revalidatePath("/brands");
   return NextResponse.json({ success: true, brands: db.brands });
 }

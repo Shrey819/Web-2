@@ -2,19 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
-import {
-  PRODUCTS,
-  getBrandBySlug,
-  getCategoryBySlug,
-  getProductBySlug,
-  getProductsByCategory,
-} from "@/data/products";
+import { getCatalogData } from "@/lib/admin-store";
 import { ProductDetailClient } from "@/components/product/ProductDetailClient";
 import { ProductCard } from "@/components/catalog/ProductCard";
 
-export async function generateStaticParams() {
-  return PRODUCTS.map((p) => ({ slug: p.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -22,11 +14,12 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const { products, brands } = await getCatalogData();
+  const product = products.find((p) => p.slug === slug);
   if (!product) {
     return { title: "Product Not Found" };
   }
-  const brand = getBrandBySlug(product.brandSlug);
+  const brand = brands.find((b) => b.slug === product.brandSlug);
   return {
     title: `${product.name} (${brand?.name ?? ""})`,
     description: `${product.shortDescription} View all ${product.variants.length} size combinations & MRPs and inquire on WhatsApp.`,
@@ -39,15 +32,17 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const { products, brands, categories } = await getCatalogData();
+  const product = products.find((p) => p.slug === slug);
   if (!product) {
     notFound();
   }
 
-  const brand = getBrandBySlug(product.brandSlug);
-  const category = getCategoryBySlug(product.categorySlug);
-  const related = getProductsByCategory(product.categorySlug)
-    .filter((p) => p.id !== product.id)
+  const brandMap = new Map(brands.map((b) => [b.slug, b]));
+  const brand = brandMap.get(product.brandSlug);
+  const category = categories.find((c) => c.slug === product.categorySlug);
+  const related = products
+    .filter((p) => p.categorySlug === product.categorySlug && p.slug !== product.slug)
     .slice(0, 4);
 
   return (
@@ -96,7 +91,11 @@ export default async function ProductDetailPage({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {related.map((item) => (
-              <ProductCard key={item.id} product={item} />
+              <ProductCard
+                key={item.slug}
+                product={item}
+                brand={brandMap.get(item.brandSlug)}
+              />
             ))}
           </div>
         </section>
