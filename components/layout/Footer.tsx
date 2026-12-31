@@ -100,6 +100,14 @@ export function Footer() {
                   MG Kitchen &amp; Wardrobe
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/admin"
+                  className="text-rose-400 hover:text-rose-300 font-semibold transition"
+                >
+                  Admin Panel
+                </Link>
+              </li>
             </ul>
           </div>
 

@@ -4,6 +4,7 @@ import type { Product } from "@/types/catalog";
 import { getBrandBySlug } from "@/data/products";
 import { formatINR, getPriceRange } from "@/lib/utils";
 import { ProductVisual } from "@/components/ui/ProductVisual";
+import { LikeButton } from "@/components/ui/LikeButton";
 
 interface ProductCardProps {
   product: Product;
@@ -25,15 +26,18 @@ export function ProductCard({ product }: ProductCardProps) {
       href={`/product/${product.slug}`}
       className="group flex flex-col rounded-2xl border border-slate-200/90 bg-white p-3.5 hover:border-rose-300 hover:shadow-lg transition-all duration-200"
     >
-      <ProductVisual
-        productSlug={product.slug}
-        brandSlug={product.brandSlug}
-        categorySlug={product.categorySlug}
-        brandName={brand?.name ?? product.brandSlug}
-        brandColor={brand?.badgeColor}
-        productName={product.name}
-        variantCount={product.variants.length}
-      />
+      <div className="relative">
+        <ProductVisual
+          productSlug={product.slug}
+          brandSlug={product.brandSlug}
+          categorySlug={product.categorySlug}
+          brandName={brand?.name ?? product.brandSlug}
+          brandColor={brand?.badgeColor}
+          productName={product.name}
+          variantCount={product.variants.length}
+        />
+        <LikeButton productSlug={product.slug} variant="overlay" />
+      </div>
 
       <div className="flex-1 flex flex-col pt-3.5 px-1">
         <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">

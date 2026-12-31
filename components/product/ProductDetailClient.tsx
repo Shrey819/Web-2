@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   MessageCircle,
@@ -12,12 +13,17 @@ import {
   MapPin,
   Layers,
   Info,
+  ShoppingBag,
+  X,
+  AlertCircle,
 } from "lucide-react";
 import type { Brand, Category, Product } from "@/types/catalog";
 import { STORE_LOCATIONS } from "@/data/stores";
 import { formatINR } from "@/lib/utils";
 import { buildProductWhatsAppUrl } from "@/lib/whatsapp";
 import { ProductVisual } from "@/components/ui/ProductVisual";
+import { LikeButton } from "@/components/ui/LikeButton";
+import { useAuthWishlist } from "@/components/providers/AuthWishlistProvider";
 
 interface ProductDetailClientProps {
   product: Product;
@@ -30,10 +36,70 @@ export function ProductDetailClient({
   brand,
   category,
 }: ProductDetailClientProps) {
+  const router = useRouter();
+  const { user } = useAuthWishlist();
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [preferredStore, setPreferredStore] = useState("Any Store / All-India");
   const [question, setQuestion] = useState("");
+
+  const [orderOpen, setOrderOpen] = useState(false);
+  const [orderPhone, setOrderPhone] = useState("");
+  const [orderCity, setOrderCity] = useState("Rajkot");
+  const [orderAddress, setOrderAddress] = useState("");
+  const [orderStoreId, setOrderStoreId] = useState(STORE_LOCATIONS[0]?.id || "matel-hardware-rajkot");
+  const [orderPayMethod, setOrderPayMethod] = useState<"COD" | "ONLINE">("COD");
+  const [orderPayRef, setOrderPayRef] = useState("");
+  const [placingOrder, setPlacingOrder] = useState(false);
+  const [orderError, setOrderError] = useState("");
+
+  async function handlePlaceOrder(e: React.FormEvent) {
+    e.preventDefault();
+    setOrderError("");
+    setPlacingOrder(true);
+    try {
+      const unitPrice = Number(selectedVariant.mrp ?? 0);
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerPhone: orderPhone,
+          city: orderCity,
+          address: orderAddress,
+          storeId: orderStoreId,
+          paymentMethod: orderPayMethod,
+          paymentRef: orderPayMethod === "ONLINE" ? orderPayRef : undefined,
+          notes: question || undefined,
+          items: [
+            {
+              sku: selectedVariant.sku,
+              code: selectedVariant.code,
+              productSlug: product.slug,
+              productName: product.name,
+              brandName: brand?.name ?? product.brandSlug,
+              dimensions: selectedVariant.dimensions,
+              finish: selectedVariant.finish,
+              packing: selectedVariant.packing,
+              qty: quantity,
+              unitPrice,
+            },
+          ],
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setOrderError(data.error || "Unable to place order.");
+        setPlacingOrder(false);
+        return;
+      }
+      setOrderOpen(false);
+      router.push("/account?tab=orders");
+      router.refresh();
+    } catch {
+      setOrderError("Network error placing order.");
+      setPlacingOrder(false);
+    }
+  }
 
   const selectedVariant = product.variants[selectedIndex] ?? product.variants[0];
 
@@ -137,7 +203,25 @@ export function ProductDetailClient({
               )}
             </div>
 
-            <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900">
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <LikeButton productSlug={product.slug} variant="button" />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!user) {
+                    router.push(`/login?next=${encodeURIComponent(`/product/${product.slug}`)}`);
+                    return;
+                  }
+                  setOrderOpen(true);
+                }}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-900 transition cursor-pointer shadow-xs"
+              >
+                <ShoppingBag className="h-4 w-4" />
+                Place Order (COD / Online)
+              </button>
+            </div>
+
+            <h1 className="mt-3 font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900">
               {product.name}
             </h1>
             <p className="mt-2.5 text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -473,6 +557,21 @@ export function ProductDetailClient({
                 <span className="font-bold text-slate-900">{quantity}</span>
               </div>
 
+              <button
+                type="button"
+                onClick={() => {
+                  if (!user) {
+                    router.push(`/login?next=${encodeURIComponent(`/product/${product.slug}`)}`);
+                    return;
+                  }
+                  setOrderOpen(true);
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-rose-800 px-6 py-3.5 text-sm font-bold text-white hover:bg-rose-900 transition shadow-sm cursor-pointer"
+              >
+                <ShoppingBag className="h-4 w-4" />
+                Place Order &amp; Track Delivery
+              </button>
+
               <a
                 href={whatsappUrl}
                 target="_blank"
@@ -490,6 +589,149 @@ export function ProductDetailClient({
           </div>
         </div>
       </section>
+
+      {/* Place Order Modal */}
+      {orderOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form
+            onSubmit={handlePlaceOrder}
+            className="w-full max-w-md rounded-3xl bg-white p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="font-display text-lg font-extrabold text-slate-900">
+                  Place Order
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {product.name} • {selectedVariant.sku} × {quantity}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOrderOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {orderError && (
+              <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                {orderError}
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Phone / WhatsApp *
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={orderPhone}
+                  onChange={(e) => setOrderPhone(e.target.value)}
+                  placeholder="+91 98250 00000"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  City *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={orderCity}
+                  onChange={(e) => setOrderCity(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Delivery Address *
+              </label>
+              <textarea
+                rows={2}
+                required
+                value={orderAddress}
+                onChange={(e) => setOrderAddress(e.target.value)}
+                placeholder="Plot/House No., Street, Landmark"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Preferred Store
+                </label>
+                <select
+                  value={orderStoreId}
+                  onChange={(e) => setOrderStoreId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+                >
+                  {STORE_LOCATIONS.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.city})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Payment Mode
+                </label>
+                <select
+                  value={orderPayMethod}
+                  onChange={(e) =>
+                    setOrderPayMethod(e.target.value as "COD" | "ONLINE")
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold"
+                >
+                  <option value="COD">COD (Cash on Delivery)</option>
+                  <option value="ONLINE">Online (UPI / Bank Ref)</option>
+                </select>
+              </div>
+            </div>
+
+            {orderPayMethod === "ONLINE" && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  UPI / Bank Ref # (optional now)
+                </label>
+                <input
+                  type="text"
+                  value={orderPayRef}
+                  onChange={(e) => setOrderPayRef(e.target.value)}
+                  placeholder="UPI/..."
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono"
+                />
+              </div>
+            )}
+
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-sm">
+              <span className="text-slate-600">Estimated Total</span>
+              <span className="font-extrabold text-slate-900">
+                {selectedVariant.mrp !== null
+                  ? formatINR(selectedVariant.mrp * quantity)
+                  : "On Confirmation"}
+              </span>
+            </div>
+
+            <button
+              type="submit"
+              disabled={placingOrder}
+              className="w-full rounded-xl bg-rose-800 px-4 py-3 text-sm font-bold text-white hover:bg-rose-900 disabled:opacity-60 cursor-pointer"
+            >
+              {placingOrder ? "Placing Order..." : "Confirm Order"}
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
