@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { getAdminSession } from "@/lib/admin-auth";
 import { getStoreDb } from "@/lib/admin-store";
 import { ProductsClient } from "@/components/admin/ProductsClient";
 
@@ -8,6 +10,7 @@ export default async function AdminProductsPage({
 }: {
   searchParams: Promise<{ brand?: string }>;
 }) {
+  if (!(await getAdminSession())) redirect("/admin/login");
   const sp = await searchParams;
   const db = await getStoreDb();
   return (

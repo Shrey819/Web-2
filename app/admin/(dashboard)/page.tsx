@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   Package,
   Layers,
@@ -11,13 +12,38 @@ import {
   ArrowRight,
   MapPin,
 } from "lucide-react";
+import { getAdminSession } from "@/lib/admin-auth";
 import { getStoreDb } from "@/lib/admin-store";
 import { STORE_LOCATIONS } from "@/data/stores";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverviewPage() {
-  const db = await getStoreDb();
+  const session = await getAdminSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
+
+  let db;
+  try {
+    db = await getStoreDb();
+  } catch (err) {
+    return (
+      <div className="max-w-2xl mx-auto rounded-2xl border border-rose-200 bg-white p-8 space-y-3 shadow-sm">
+        <h1 className="font-display text-xl font-extrabold text-rose-800">
+          Database Not Connected
+        </h1>
+        <p className="text-sm text-slate-600">
+          {err instanceof Error ? err.message : "Unable to connect to Neon Postgres."}
+        </p>
+        <p className="text-xs text-slate-500">
+          Add <code className="font-mono text-rose-800">DATABASE_URL</code> and{" "}
+          <code className="font-mono text-rose-800">DATABASE_URL_UNPOOLED</code> in your hosting
+          dashboard (Render → Environment), then redeploy.
+        </p>
+      </div>
+    );
+  }
 
   const totalProducts = db.products.length;
   const totalVariants = db.products.reduce((acc, p) => acc + p.variants.length, 0);
